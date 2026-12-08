@@ -1,23 +1,29 @@
 import asyncio, os, random
 from aiohttp import web
+from google import genai
 from aiogram import Bot, Dispatcher, F, types
 from aiogram.filters import CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
 
-TOKEN = "9231479426:AAEEJQUg8EYQjjnMHPnXBOpTtxaIqqdcgTg"
-bot = Bot(token=TOKEN)
+BOT_TOKEN = "9231479426:AAEEJQUg8EYQjjnMHPnXBOpTtxaIqqdcgTg"
+GEMINI_KEY = "AQ.Ab8RN6LDMWbe-lhg9fxDcpubrxYq_Q4b0aBnjhgSnjtP1jnMtQ"
+
+bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
+ai_client = genai.Client(api_key=GEMINI_KEY)
 users, likes, conf = {}, {}, {}
 
 main_kb = ReplyKeyboardMarkup(keyboard=[
-    [KeyboardButton(text="💑 Tanishuvlar (Juft topish)"), KeyboardButton(text="❤️ Ismlar testi")],
-    [KeyboardButton(text="♈ Burjlar mosligi"), KeyboardButton(text="💌 Kunlik bashorat")]
+    [KeyboardButton(text="💑 Tanishuvlar (Juft topish)"), KeyboardButton(text="🤖 AI bilan sevgi suhbati")],
+    [KeyboardButton(text="❤️ Ismlar testi"), KeyboardButton(text="♈ Burjlar mosligi")]
 ], resize_keyboard=True)
 
+back_kb = ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="🔙 Orqaga")]], resize_keyboard=True)
 gen_kb = ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="👨 Yigit"), KeyboardButton(text="👩 Qiz")], [KeyboardButton(text="🔙 Orqaga")]], resize_keyboard=True)
 ph_kb = ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="📱 Raqamni yuborish", request_contact=True)], [KeyboardButton(text="🔙 Orqaga")]], resize_keyboard=True)
+
 burjlar = ["♈ Qoʻy", "♉ Buzoq", "♊ Egizaklar", "♋ Qisqichbaqa", "♌ Arslon", "♍ Parizod", "♎ Tarozi", "♏ Chayon", "♐ Oʻqotar", "♑ Togʻ echkisi", "♒ Qovgʻa", "♓ Baliq"]
 burj_kb = ReplyKeyboardMarkup(keyboard=[
     [KeyboardButton(text="♈ Qoʻy"), KeyboardButton(text="♉ Buzoq"), KeyboardButton(text="♊ Egizaklar")],
@@ -28,18 +34,37 @@ burj_kb = ReplyKeyboardMarkup(keyboard=[
 ], resize_keyboard=True)
 
 class St(StatesGroup):
-    i1, i2, b1, b2, gen, name, age, city, ph = State(), State(), State(), State(), State(), State(), State(), State(), State()
+    i1, i2, b1, b2, gen, name, age, city, ph, ai_chat = State(), State(), State(), State(), State(), State(), State(), State(), State(), State()
 
 @dp.message(CommandStart())
 async def cmd_start(m: types.Message, state: FSMContext):
     await state.clear()
-    await m.answer("❤️ **Sevgi testi va Tanishuvlar botiga xush kelibsiz!**", reply_markup=main_kb, parse_mode="Markdown")
+    await m.answer("❤️ **Sevgi testi, Tanishuvlar va AI maslahatchi botiga xush kelibsiz!**", reply_markup=main_kb, parse_mode="Markdown")
 
 @dp.message(F.text == "🔙 Orqaga")
 async def cmd_back(m: types.Message, state: FSMContext):
     await state.clear()
     await m.answer("Asosiy menyu:", reply_markup=main_kb)
 
+# 1. AI BILAN SEVGI SUHBATI
+@dp.message(F.text == "🤖 AI bilan sevgi suhbati")
+async def ai_start(m: types.Message, state: FSMContext):
+    await state.clear()
+    await m.answer("🤖 **AI Sevgi Maslahatchisi ishga tushdi!**\n\nSevgi, munosabatlar yoki tanishuv haqida istagan savolingizni yozing (chiqish uchun **🔙 Orqaga** bosing):", reply_markup=back_kb, parse_mode="Markdown")
+    await state.set_state(St.ai_chat)
+
+@dp.message(St.ai_chat)
+async def ai_talk(m: types.Message, state: FSMContext):
+    if not m.text: return
+    wait = await m.answer("💭 Oʻylayapman...")
+    try:
+        prompt = f"Sen samimiy oʻzbek tilida gaplashadigan sevgi va munosabatlar psixologisan. Foydalanuvchiga iliq, tushunarli va qisqa maslahat ber. Savol: {m.text}"
+        res = ai_client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
+        await wait.edit_text(res.text)
+    except Exception:
+        await wait.edit_text("❌ AI bilan bogʻlanishda xatolik yuz berdi. API kalitni tekshiring yoki qayta urinib koʻring.")
+
+# 2. TANISHUVLAR VA RAQAM ALMASHISH
 @dp.message(F.text == "💑 Tanishuvlar (Juft topish)")
 async def dating(m: types.Message, state: FSMContext):
     await state.clear()
@@ -135,6 +160,7 @@ async def cb_conf(c: types.CallbackQuery):
     else:
         await c.message.answer("⏳ Tasdiqlandi! Ikkinchi tomon javobini kuting...")
 
+# 3. ISMLAR TESTI VA BURJLAR MOSLIGI
 @dp.message(F.text == "❤️ Ismlar testi")
 async def t_ism(m: types.Message, state: FSMContext):
     await state.clear()
@@ -173,26 +199,4 @@ async def t_b1(m: types.Message, state: FSMContext):
 async def t_b2(m: types.Message, state: FSMContext):
     if m.text not in burjlar: return
     d = await state.get_data()
-    random.seed("".join(sorted([d["b1"], m.text])))
-    await m.answer(f"✨ **Burjlar mosligi:** {d['b1']} + {m.text} = **{random.randint(55, 99)}%**", reply_markup=main_kb, parse_mode="Markdown")
-    await state.clear()
-
-@dp.message(F.text == "💌 Kunlik bashorat")
-async def t_daily(m: types.Message, state: FSMContext):
-    await state.clear()
-    b = ["🌹 Bugun sizni yoqimli uchrashuv kutmoqda!", "💌 Yaqin insoningizga iliq soʻz ayting.", "✨ Yangi tanishuvlar ehtimoli yuqori."]
-    await m.answer(f"🔮 **Bugungi bashorat:**\n\n{random.choice(b)}", reply_markup=main_kb, parse_mode="Markdown")
-
-async def handle(r): return web.Response(text="OK")
-async def main():
-    app = web.Application()
-    app.router.add_get("/", handle)
-    runner = web.AppRunner(app)
-    await runner.setup()
-    await web.TCPSite(runner, "0.0.0.0", int(os.environ.get("PORT", 8080))).start()
-    await bot.delete_webhook(drop_pending_updates=True)
-    await dp.start_polling(bot)
-
-if __name__ == "__main__":
-    asyncio.run(main())
     
