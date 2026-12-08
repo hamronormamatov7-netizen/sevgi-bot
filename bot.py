@@ -13,7 +13,7 @@ from aiogram.types import (
 )
 
 # @BotFather dan olingan tokenni shu yerga qo'ying
-TOKEN = "SIZNING_BOT_TOKENINGIZ"
+TOKEN = "9231479426:AAEEJQUg8EYQjjnMHPnXBOpTtxaIqqdcgTg"
 
 logging.basicConfig(level=logging.INFO)
 bot = Bot(token=TOKEN)
