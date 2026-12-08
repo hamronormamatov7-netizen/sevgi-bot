@@ -9,18 +9,15 @@ from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMar
 TOKEN = "9231479426:AAEEJQUg8EYQjjnMHPnXBOpTtxaIqqdcgTg"
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
-
 users, likes, conf = {}, {}, {}
 
 main_kb = ReplyKeyboardMarkup(keyboard=[
-    [KeyboardButton(text="💑 Tanishuvlar (Juft topish)")],
-    [KeyboardButton(text="❤️ Ismlar testi"), KeyboardButton(text="♈ Burjlar mosligi")],
-    [KeyboardButton(text="💌 Kunlik bashorat"), KeyboardButton(text="💡 Sevgini topish tavsiyalari")]
+    [KeyboardButton(text="💑 Tanishuvlar (Juft topish)"), KeyboardButton(text="❤️ Ismlar testi")],
+    [KeyboardButton(text="♈ Burjlar mosligi"), KeyboardButton(text="💌 Kunlik bashorat")]
 ], resize_keyboard=True)
 
 gen_kb = ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="👨 Yigit"), KeyboardButton(text="👩 Qiz")], [KeyboardButton(text="🔙 Orqaga")]], resize_keyboard=True)
-ph_kb = ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="📱 Telefon raqamni yuborish", request_contact=True)], [KeyboardButton(text="🔙 Orqaga")]], resize_keyboard=True)
-
+ph_kb = ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="📱 Raqamni yuborish", request_contact=True)], [KeyboardButton(text="🔙 Orqaga")]], resize_keyboard=True)
 burjlar = ["♈ Qoʻy", "♉ Buzoq", "♊ Egizaklar", "♋ Qisqichbaqa", "♌ Arslon", "♍ Parizod", "♎ Tarozi", "♏ Chayon", "♐ Oʻqotar", "♑ Togʻ echkisi", "♒ Qovgʻa", "♓ Baliq"]
 burj_kb = ReplyKeyboardMarkup(keyboard=[
     [KeyboardButton(text="♈ Qoʻy"), KeyboardButton(text="♉ Buzoq"), KeyboardButton(text="♊ Egizaklar")],
@@ -83,9 +80,7 @@ async def s_city(m: types.Message, state: FSMContext):
 @dp.message(St.ph)
 async def s_ph(m: types.Message, state: FSMContext):
     ph = m.contact.phone_number if m.contact else (m.text.strip() if m.text and len(m.text) >= 9 else None)
-    if not ph:
-        await m.answer("Pastdagi tugma orqali raqam yuboring:")
-        return
+    if not ph: return await m.answer("Pastdagi tugma orqali raqam yuboring:")
     d = await state.get_data()
     users[m.from_user.id] = {"gen": d["gen"], "name": d["name"], "age": d["age"], "city": d["city"], "ph": ph, "u": m.from_user.username}
     await state.clear()
@@ -96,9 +91,7 @@ async def show_next(m: types.Message, uid: int):
     me = users[uid]
     tg = "👩 Qiz" if me["gen"] == "👨 Yigit" else "👨 Yigit"
     cands = [(oid, inf) for oid, inf in users.items() if oid != uid and inf["gen"] == tg and oid not in likes.get(uid, set())]
-    if not cands:
-        await m.answer("😔 Hozircha yangi anketalar yoʻq. Keyinroq tekshiring!", reply_markup=main_kb)
-        return
+    if not cands: return await m.answer("😔 Hozircha yangi anketalar yoʻq. Keyinroq tekshiring!", reply_markup=main_kb)
     tid, inf = random.choice(cands)
     kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="❤️ Maʼqul", callback_data=f"l_{tid}"), InlineKeyboardButton(text="👎 Keyingisi", callback_data="skip")]])
     await m.answer(f"👤 **Ism:** {inf['name']}\n🎂 **Yosh:** {inf['age']}\n📍 **Manzil:** {inf['city']}\n\nMaʼqulmi?", reply_markup=kb, parse_mode="Markdown")
@@ -190,12 +183,6 @@ async def t_daily(m: types.Message, state: FSMContext):
     b = ["🌹 Bugun sizni yoqimli uchrashuv kutmoqda!", "💌 Yaqin insoningizga iliq soʻz ayting.", "✨ Yangi tanishuvlar ehtimoli yuqori."]
     await m.answer(f"🔮 **Bugungi bashorat:**\n\n{random.choice(b)}", reply_markup=main_kb, parse_mode="Markdown")
 
-@dp.message(F.text == "💡 Sevgini topish tavsiyalari")
-async def t_tips(m: types.Message, state: FSMContext):
-    await state.clear()
-    t = ["1️⃣ Oʻzingizni boringizcha koʻrsating.", "2️⃣ Suhbatdoshni chin dildan tinglang.", "3️⃣ Munosabatlarda shoshilmang."]
-    await m.answer(f"💡 **Tavsiya:**\n\n{random.choice(t)}", reply_markup=main_kb, parse_mode="Markdown")
-
 async def handle(r): return web.Response(text="OK")
 async def main():
     app = web.Application()
@@ -204,3 +191,8 @@ async def main():
     await runner.setup()
     await web.TCPSite(runner, "0.0.0.0", int(os.environ.get("PORT", 8080))).start()
     await bot.delete_webhook(drop_pending_updates=True)
+    await dp.start_polling(bot)
+
+if __name__ == "__main__":
+    asyncio.run(main())
+    
