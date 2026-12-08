@@ -8,7 +8,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
 
 BOT_TOKEN = "9231479426:AAEEJQUg8EYQjjnMHPnXBOpTtxaIqqdcgTg"
-GEMINI_KEY = "AQ.Ab8RN6LgYtuKN9iOaXVwvyW3GiLXMWlB5Pk4JJCWt2CFXan2lg"
+GEMINI_KEY = os.environ.get("GEMINI_KEY", "")
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
@@ -58,8 +58,8 @@ async def ai_talk(m: types.Message):
     try:
         res = ai.models.generate_content(model="gemini-2.5-flash", contents=f"Sen oʻzbek tilida gaplashadigan samimiy sevgi psixologisan. Qisqa maslahat ber: {m.text}")
         await w.edit_text(res.text)
-    except Exception:
-        await w.edit_text("❌ Xatolik. API kalitni tekshiring.")
+    except Exception as e:
+        await w.edit_text(f"❌ Xato: {e}")
 
 @dp.message(F.text == "💑 Tanishuvlar")
 async def dating(m: types.Message, state: FSMContext):
