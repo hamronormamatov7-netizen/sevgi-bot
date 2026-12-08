@@ -8,7 +8,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
 
 BOT_TOKEN = "9231479426:AAEEJQUg8EYQjjnMHPnXBOpTtxaIqqdcgTg"
-GEMINI_KEY = "AQ.Ab8RN6LDMWbe-lhg9fxDcpubrxYq_Q4b0aBnjhgSnjtP1jnMtQ"
+GEMINI_KEY = "AQ.Ab8RN6In86c0M52RF-tGT2tHfRESlL2gjiY8M8_CppdO7xlLxw"
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
